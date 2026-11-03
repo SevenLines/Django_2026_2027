@@ -2,6 +2,7 @@ from rest_framework.viewsets import GenericViewSet
 from rest_framework import mixins
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from rest_framework import pagination
 
 from django.contrib.auth.models import User
 from django.contrib.auth import logout as django_logout
@@ -9,7 +10,18 @@ from django.contrib.auth import login as django_login
 from django.contrib.auth import authenticate
 
 from marks.models import Discipline, Group, Lesson, Mark, Profile
-from marks.serializers import DisciplineSerializer, GroupSerializer, LessonSerializer, MarkSerializer
+from marks.serializers import DisciplineSerializer, GroupSerializer, LessonSerializer, MarkSerializer, StudentSerializer
+
+
+class StudentsViewSet(
+    mixins.ListModelMixin,
+    GenericViewSet
+):
+    queryset = User.objects.filter(profile__role=Profile.Role.student)\
+        .select_related('profile', 'profile__group')
+    serializer_class = StudentSerializer
+    pagination_class = pagination.PageNumberPagination
+
 
 class GroupViewSet(
     mixins.CreateModelMixin, 

@@ -4,7 +4,7 @@ import NavBar from './components/NavBar.vue'
 
 <template>
   <nav-bar></nav-bar>
-  <div>
+  <div class="container">
     <router-view></router-view>
   </div>
 </template>
