@@ -3,6 +3,7 @@ from rest_framework import mixins
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework import pagination
+from rest_framework import serializers
 
 from django.contrib.auth.models import User
 from django.contrib.auth import logout as django_logout
@@ -35,6 +36,22 @@ class GroupViewSet(
     serializer_class = GroupSerializer
 
 
+    @action(methods=['GET'], detail=True, url_path='students')
+    def get_students(self, *args, **kwargs):
+        group = self.get_object()
+        students = group.students.all().select_related('user')
+        serializer = StudentSerializer([i.user for i in students], many=True)
+        return Response(serializer.data)
+    
+
+    @action(methods=['GET'], detail=True, url_path="disciplines")
+    def get_disciplines(self, *args, **kwargs):
+        group = self.get_object()
+        disciplines = DisciplineSerializer(group.disciplines.all(), many=True)
+
+        return Response(disciplines.data)
+
+
 class LessonViewSet(
     mixins.CreateModelMixin, 
     mixins.DestroyModelMixin, 
@@ -58,6 +75,37 @@ class DisciplineViewSet(
     queryset = Discipline.objects.all()
     serializer_class = DisciplineSerializer
 
+    @action(methods=['GET'], detail=False, url_path="my")
+    def get_my(self, *args, **kwargs):
+        disciplines = Discipline.objects.filter(teacher=self.request.user)
+        serializer = DisciplineSerializer(disciplines, many=True)
+        return Response(serializer.data)
+
+    @action(methods=['GET'], detail=True, url_path="lessons")
+    def get_lessons(self, *args, **kwargs):
+        discipline = self.get_object()
+        lessons = discipline.lessons.all()
+        serializer = LessonSerializer(lessons, many=True)
+
+        return Response(serializer.data)
+
+    @action(methods=['GET'], detail=True, url_path="marks")
+    def get_marks(self, *args, **kwargs):
+        discipline = self.get_object()
+        marks = Mark.objects.filter(
+            lesson__in=Lesson.objects.filter(discipline_id=discipline.id)
+        )
+        serializer = MarkSerializer(marks, many=True)
+
+        return Response(serializer.data)
+    
+    @action(methods=['GET'], detail=True, url_path="groups")
+    def get_groups(self, *args, **kwargs):
+        discipline = self.get_object()
+
+        serialzer = GroupSerializer(discipline.group)
+        return Response([serialzer.data])
+
 
 class MarkViewSet(
     mixins.CreateModelMixin, 
@@ -69,6 +117,31 @@ class MarkViewSet(
 ):
     queryset = Mark.objects.all()
     serializer_class = MarkSerializer
+
+    @action(detail=False, methods=['POST'], url_path='toggle')
+    def toggle(self, *args, **kwargs):
+        class InnerSerializer(serializers.Serializer):
+            student_id = serializers.IntegerField()
+            lesson_id = serializers.IntegerField()
+
+        serializer = InnerSerializer(data=self.request.data)
+        serializer.is_valid()
+
+        mark = Mark.objects.filter(
+                    student_id=serializer.validated_data['student_id'], 
+                    lesson_id=serializer.validated_data['lesson_id'], 
+                ).first()
+
+        if mark:
+            mark.delete()
+        else:
+            Mark.objects.get_or_create(
+                student_id=serializer.validated_data['student_id'], 
+                lesson_id=serializer.validated_data['lesson_id'], 
+                teacher_id=self.request.user.id,
+            )
+
+        return Response()
 
 
 class ProfileViewSet(GenericViewSet):

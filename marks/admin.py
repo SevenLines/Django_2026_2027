@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from marks.models import Discipline, Profile, Group
+from marks.models import Discipline, Lesson, Profile, Group
 
 
 @admin.register(Group)
@@ -8,10 +8,15 @@ class GroupAdmin(admin.ModelAdmin):
     pass
 
 
+@admin.register(Lesson)
+class LessonAdmin(admin.ModelAdmin):
+    pass
+
+
 # Register your models here.
 @admin.register(Discipline)
 class DisciplineAdmin(admin.ModelAdmin):
-    pass
+    list_display = ['id', 'title', 'group', 'teacher']
 
 
 @admin.register(Profile)

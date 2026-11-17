@@ -11,7 +11,7 @@ class Profile(models.Model):
 
     user = models.OneToOneField("auth.User", on_delete=models.CASCADE, null=True, blank=True)
     role = models.IntegerField("Роль", choices=Role, default=Role.undefined)
-    group = models.ForeignKey("marks.Group", on_delete=models.CASCADE, null=True, blank=True)
+    group = models.ForeignKey("marks.Group", on_delete=models.CASCADE, null=True, blank=True, related_name="students")
 
     def __str__(self):
         return self.user.username if self.user else f"Profile {self.id}"
@@ -29,18 +29,23 @@ class Group(models.Model):
     number = models.SmallIntegerField()
     year = models.SmallIntegerField()
 
+    def __str__(self):
+        return self.title
+
 
 class Discipline(models.Model):
     title = models.TextField()
-    group = models.ForeignKey("marks.Group", on_delete=models.CASCADE, null=True, blank=True)
+    group = models.ForeignKey("marks.Group", on_delete=models.CASCADE, null=True, blank=True, related_name="disciplines")
     teacher = models.ForeignKey("auth.User", on_delete=models.CASCADE, null=True, blank=True)
     image = models.ImageField("Картинка", null=True, upload_to='discipline')
 
+    def __str__(self):
+        return self.title
 
 class Lesson(models.Model):
     date = models.DateField()
     para = models.SmallIntegerField()
-    discpline = models.ForeignKey("marks.Discipline", on_delete=models.CASCADE, null=True)
+    discipline = models.ForeignKey("marks.Discipline", on_delete=models.CASCADE, null=True, related_name="lessons")
 
 
 class Mark(models.Model):
