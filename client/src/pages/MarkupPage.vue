@@ -1,5 +1,6 @@
 <script setup>
 import useMarksStore from '@/stores/marksStore';
+import MarkupTableCell from './MarkupPageComponents/MarkupTableCell.vue';
 import { storeToRefs } from 'pinia';
 import _ from 'lodash';
 
@@ -32,8 +33,7 @@ function toggleMark(lessonId, studentId) {
     </select>
     <br>
 
-    {{ marksByStudentLesson }}
-
+    <v-btn rounded="xl" size="x-large" icon="$vuetify"></v-btn>
   <table class="table table-bordered">
   <thead>
     <tr>
@@ -50,8 +50,12 @@ function toggleMark(lessonId, studentId) {
       <th scope="row">{{ s.id }}</th>
       <td>{{ s.first_name }}</td>
       <td>{{s.last_name}}</td>
-      <td v-for="l in lessons" @click="toggleMark(l.id, s.id)">
-        <span v-if="_.get(marksByStudentLesson, [s.id, l.id])">+</span>
+      <!-- @click="toggleMark(l.id, s.id)" -->
+      <td style="padding: 1px; position: relative;" v-for="l in lessons" >
+        <MarkupTableCell :checked="_.get(marksByStudentLesson, [s.id, l.id])" 
+          :lesson-id="l.id"
+          :student-id="s.id"
+        />
       </td>
     </tr>
   </tbody>

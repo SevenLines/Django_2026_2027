@@ -7,4 +7,5 @@ django-debug-toolbar==8.0.0
 Faker==40.44.0
 transliterate==1.10.2
 tqdm==4.70.1
-ipython
+ipython==9.18.1
+pyotp==2.12.2

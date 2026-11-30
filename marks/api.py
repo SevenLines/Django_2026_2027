@@ -1,3 +1,6 @@
+import datetime
+
+import pyotp
 from rest_framework.viewsets import GenericViewSet
 from rest_framework import mixins
 from rest_framework.decorators import action
@@ -11,6 +14,7 @@ from django.contrib.auth import login as django_login
 from django.contrib.auth import authenticate
 
 from marks.models import Discipline, Group, Lesson, Mark, Profile
+from marks.permissions import TotpRequired
 from marks.serializers import DisciplineSerializer, GroupSerializer, LessonSerializer, MarkSerializer, StudentSerializer
 
 
@@ -118,7 +122,7 @@ class MarkViewSet(
     queryset = Mark.objects.all()
     serializer_class = MarkSerializer
 
-    @action(detail=False, methods=['POST'], url_path='toggle')
+    @action(detail=False, methods=['POST'], url_path='toggle', permission_classes=[TotpRequired])
     def toggle(self, *args, **kwargs):
         class InnerSerializer(serializers.Serializer):
             student_id = serializers.IntegerField()
@@ -146,6 +150,38 @@ class MarkViewSet(
 
 class ProfileViewSet(GenericViewSet):
     queryset = User.objects.all()
+
+    @action(detail=False, url_path="refresh-totp", methods=['POST'])
+    def refresh_totp(self, request, *args, **kwargs):
+        random_str = pyotp.random_base32()
+        self.request.user.profile.totp_key = random_str
+        self.request.user.profile.save()
+
+        k = pyotp.totp.TOTP(self.request.user.profile.totp_key)
+
+        url  = k.provisioning_uri(name=self.request.user.username, issuer_name="Система отмечания")
+        return Response({
+            "url": url
+        })
+
+    @action(detail=False, url_path="validate-totp", methods=["POST"])
+    def validate_totp(self, request, *args, **kwargs):
+        class InnerSerializer(serializers.Serializer):
+            key = serializers.CharField()
+        
+        serializer = InnerSerializer(data=self.request.data)
+        serializer.is_valid()
+        
+        k = pyotp.totp.TOTP(self.request.user.profile.totp_key)
+
+        if k.verify(serializer.validated_data['key']):
+            request.session["totp_activated"] = True
+            request.session['totp_timeout'] = datetime.now() + datetime.timedelta(seconds=30)
+            return Response({'status': 'ok'})
+
+        request.session["totp_activated"] = False
+        return Response({'status': 'resticted'})
+    
 
     @action(detail=False, url_path="me", methods=['GET'])
     def get_me(self, request, *args, **kwargs):

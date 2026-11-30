@@ -2,6 +2,7 @@ import LoginPage from '@/pages/LoginPage.vue'
 import MainPage from '@/pages/MainPage.vue'
 import MarkupPage from '@/pages/MarkupPage.vue'
 import StudentsPage from '@/pages/StudentsPage.vue'
+import TOTPPage from '@/pages/TOTPPage.vue'
 import { createRouter, createWebHistory } from 'vue-router'
 
 const router = createRouter({
@@ -24,6 +25,10 @@ const router = createRouter({
     {
       path: "/markup",
       component: MarkupPage
+    },
+    {
+      path: "/totp",
+      component: TOTPPage
     }
   ],
 })

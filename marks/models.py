@@ -12,6 +12,7 @@ class Profile(models.Model):
     user = models.OneToOneField("auth.User", on_delete=models.CASCADE, null=True, blank=True)
     role = models.IntegerField("Роль", choices=Role, default=Role.undefined)
     group = models.ForeignKey("marks.Group", on_delete=models.CASCADE, null=True, blank=True, related_name="students")
+    totp_key = models.TextField("TOTP ключа", null=True, blank=True)
 
     def __str__(self):
         return self.user.username if self.user else f"Profile {self.id}"
