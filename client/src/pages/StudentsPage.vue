@@ -38,6 +38,9 @@ onBeforeMount(() => {
 
 
 <template>
+  <a href="/api/students/generate-word/">Скачать word</a>
+  <a href="/api/students/generate-excel/">Скачать excel</a>
+
 <div v-if="loading">Гружу данные</div>
 <table class="table">
   <thead>

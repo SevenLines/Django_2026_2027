@@ -1,6 +1,10 @@
 import datetime
 
 import pyotp
+from django.http import HttpResponse, FileResponse
+from docxtpl import DocxTemplate
+from django.conf import settings
+from openpyxl import  Workbook
 from rest_framework.viewsets import GenericViewSet
 from rest_framework import mixins
 from rest_framework.decorators import action
@@ -27,6 +31,64 @@ class StudentsViewSet(
     serializer_class = StudentSerializer
     pagination_class = pagination.PageNumberPagination
 
+    @action(methods=['GET'], detail=False, url_path='generate-word')
+    def generate_word(self, request, *args, **kwargs):
+        path = settings.BASE_DIR / 'templates' / 'marks' / "Шаблон.docx"
+        doc = DocxTemplate(path)
+
+        students = self.get_queryset().select_related('profile', 'profile__group')
+
+        name = "Первый шаблон"
+        context = {
+            "name": name,
+            "items": [
+                {
+                    "fio": f"{s.first_name} {s.last_name}",
+                    "username": s.username,
+                    "group": s.profile.group.title
+                 }
+                for s in students
+            ]
+        }
+
+        doc.render(context)
+
+        import io
+        buffer = io.BytesIO()
+        doc.save(buffer)
+        buffer.seek(0)
+
+        response =  FileResponse(
+            buffer,
+            as_attachment=True,
+            filename=f"{name}.docx"
+        )
+        return response
+
+    @action(methods=['GET'], detail=False, url_path='generate-excel')
+    def generate_excel(self, request, *args, **kwargs):
+        wb = Workbook()
+        ws = wb.active
+        students = self.get_queryset().select_related('profile', 'profile__group')
+
+        for s in students:
+            ws.append([
+                f"{s.first_name} {s.last_name}",
+                s.username,
+                s.profile.group.title,
+            ])
+
+        import io
+        buffer = io.BytesIO()
+        wb.save(buffer)
+        buffer.seek(0)
+
+        response = FileResponse(
+            buffer,
+            as_attachment=True,
+            filename=f"Выгрузка.xlsx"
+        )
+        return response
 
 class GroupViewSet(
     mixins.CreateModelMixin, 

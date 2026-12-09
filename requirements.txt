@@ -9,3 +9,5 @@ transliterate==1.10.2
 tqdm==4.70.1
 ipython==9.18.1
 pyotp==2.12.2
+docxtpl
+openpyxl
